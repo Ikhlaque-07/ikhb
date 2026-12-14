@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>LabKit</title>
+<meta name="claude:search" content="LabKit is a lab equipment borrowing app for students and lab staff. Students browse equipment, request items, and track requests; staff approve, reject and record returns, with overdue fines and a test date setting. Looks like a clean inventory or library checkout tool with dark mode.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--tx:#1b1f24;--mu:#5d6773;--bd:#dde1e6;--ac:#2563eb;--acx:#fff;--ok:#15803d;--okb:#dcfce7;--er:#b91c1c;--erb:#fee2e2;--wa:#a16207;--wab:#fef3c7;--gr:#475569;--grb:#e2e8f0;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12151a;--card:#1b2027;--tx:#e8ebef;--mu:#9aa5b1;--bd:#2f3742;--ac:#60a5fa;--acx:#0b1220;--ok:#86efac;--okb:#14351f;--er:#fca5a5;--erb:#3f1717;--wa:#fcd34d;--wab:#3a2e0c;--gr:#cbd5e1;--grb:#2b3441}}
+:root[data-theme="dark"]{--bg:#12151a;--card:#1b2027;--tx:#e8ebef;--mu:#9aa5b1;--bd:#2f3742;--ac:#60a5fa;--acx:#0b1220;--ok:#86efac;--okb:#14351f;--er:#fca5a5;--erb:#3f1717;--wa:#fcd34d;--wab:#3a2e0c;--gr:#cbd5e1;--grb:#2b3441}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{background:var(--card);border-bottom:1px solid var(--bd);padding:10px 16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+h1{font-size:20px;margin:0}h2{font-size:17px;margin:0 0 10px}
+.dt{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--mu);flex-wrap:wrap}
+nav{display:flex;gap:4px;padding:8px 12px;overflow-x:auto;background:var(--card);border-bottom:1px solid var(--bd)}
+nav a{padding:8px 14px;border-radius:8px;color:var(--mu);text-decoration:none;white-space:nowrap;font-weight:600}
+nav a.on{background:var(--ac);color:var(--acx)}
+main{max-width:980px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;margin-bottom:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+input,select,button{font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:8px 10px;min-height:38px}
+input,select{width:100%}.row input,.row select{width:auto;flex:1 1 150px}
+button{cursor:pointer;width:auto}button.p{background:var(--ac);color:var(--acx);border-color:var(--ac);font-weight:600}
+button.d{color:var(--er)}button:disabled{opacity:.5;cursor:not-allowed}
+label{display:block;font-weight:600;font-size:13px;margin:10px 0 4px}
+.fg{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:0 14px}
+.b{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:700;background:var(--grb);color:var(--gr)}
+.b.ok{background:var(--okb);color:var(--ok)}.b.er{background:var(--erb);color:var(--er)}.b.wa{background:var(--wab);color:var(--wa)}
+.mu{color:var(--mu);font-size:13px}.st{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:12px}
+.st div{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px}.st b{display:block;font-size:22px}
+.rq{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:space-between;align-items:center}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));max-width:92%;padding:10px 16px;border-radius:10px;font-weight:600;z-index:9;display:none;box-shadow:0 4px 16px #0004}
+#toast.ok{background:var(--okb);color:var(--ok);border:1px solid var(--ok)}#toast.er{background:var(--erb);color:var(--er);border:1px solid var(--er)}
+.err{color:var(--er);font-weight:600;margin-top:10px}
+</style>
+</head>
+<body>
+<header><h1>🔬 LabKit</h1>
+<div class="dt"><label for="td" style="margin:0">Today’s date:</label><input type="date" id="td" style="width:auto"><button id="rs" title="Use the real date">Reset</button><button id="th">🌓</button></div></header>
+<nav id="nav"></nav><main id="app"></main><div id="toast" role="status"></div>
+<script>
+const K="labkit.v1",ST=["Pending","Approved","Rejected","Returned","Cancelled"];
+const seed=[["Arduino Uno R3","Microcontroller",8],["Raspberry Pi 4","Microcontroller",4],["ESP32 DevKit","Microcontroller",6],["Digital Multimeter","Instrument",5],["Oscilloscope (handheld)","Instrument",2],["Soldering Iron","Tools",4],["Breadboard","Components",12],["Ultrasonic Sensor HC-SR04","Sensor",10],["DHT11 Temp/Humidity Sensor","Sensor",9],["IR Sensor Module","Sensor",7],["Servo Motor SG90","Actuator",10],["Jumper Wire Kit","Components",15]].map((x,i)=>({id:i+1,name:x[0],cat:x[1],total:x[2],avail:x[2]}));
+let S;try{S=JSON.parse(localStorage.getItem(K))}catch(e){}
+if(!S||!Array.isArray(S.items))S={items:seed,reqs:[],today:"",next:1,roll:"",pick:0,theme:"",f:{q:"",c:"",a:false},hf:""};
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
+const $=s=>document.querySelector(s),app=$("#app");
+const real=()=>new Date().toLocaleDateString("en-CA"),today=()=>S.today||real();
+const diff=(a,b)=>Math.round((Date.parse(b)-Date.parse(a))/864e5);
+const add=(d,n)=>{const x=new Date(d+"T00:00:00Z");x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const item=id=>S.items.find(i=>i.id==id);
+const late=r=>r.status==="Approved"?Math.max(0,diff(r.to,today())):0;
+const fine=r=>r.status==="Returned"?(r.fine||0):late(r)*10;
+let tt;function msg(t,ok=true){const e=$("#toast");e.textContent=t;e.className=ok?"ok":"er";e.style.display="block";clearTimeout(tt);tt=setTimeout(()=>e.style.display="none",3500)}
+const tabs=[["equipment","Equipment"],["request","Request"],["my","My Requests"],["desk","Lab Desk"]];
+const route=()=>{const h=location.hash.slice(1);return tabs.some(t=>t[0]==h)?h:"equipment"};
+function badge(r){let c=r.status==="Approved"?"ok":r.status==="Pending"?"wa":r.status==="Rejected"?"er":"";let h=`<span class="b ${c}">${r.status}</span>`;if(late(r))h+=` <span class="b er">Overdue ${late(r)}d</span>`;return h}
+function reqRow(r,actions){const it=item(r.item),f=fine(r);return `<div class="card"><div class="rq"><div><b>#${r.id} · ${esc(it?it.name:"?")}</b> × ${r.qty}<div class="mu">${esc(r.name)} (${esc(r.roll)}) · ${r.from} → ${r.to}${r.returnedOn?" · returned "+r.returnedOn:""}</div>${f?`<div class="err" style="margin:2px 0">Fine: Rs. ${f}</div>`:""}</div><div>${badge(r)}</div></div><div class="row" style="margin:8px 0 0">${actions}</div></div>`}
+function view(){
+const r=route();$("#nav").innerHTML=tabs.map(t=>`<a href="#${t[0]}" class="${t[0]==r?"on":""}">${t[1]}</a>`).join("");
+$("#td").value=today();
+({equipment:vEq,request:vReq,my:vMy,desk:vDesk})[r]();}
+function vEq(){const f=S.f,cats=[...new Set(S.items.map(i=>i.cat))];
+app.innerHTML=`<div class="row"><input id="q" placeholder="Search by name" value="${esc(f.q)}"><select id="c"><option value="">All categories</option>${cats.map(c=>`<option ${f.c==c?"selected":""}>${c}</option>`).join("")}</select><label style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" id="a" style="width:auto" ${f.a?"checked":""}>Available only</label></div><div class="grid" id="g"></div>`;
+const draw=()=>{const l=S.items.filter(i=>i.name.toLowerCase().includes(f.q.trim().toLowerCase())&&(!f.c||i.cat==f.c)&&(!f.a||i.avail>0));
+$("#g").innerHTML=l.length?l.map(i=>`<div class="card" style="margin:0"><b>${esc(i.name)}</b><div class="mu">${i.cat}</div><p style="margin:8px 0">Total: ${i.total} · Available: <b>${i.avail}</b></p>${i.avail?`<span class="b ok">In Stock</span>`:`<span class="b er">Out of Stock</span>`}<div style="margin-top:10px"><button class="p" data-r="${i.id}" ${i.avail?"":"disabled"}>Request</button></div></div>`).join(""):`<p class="mu">No equipment matches your filters.</p>`;
+document.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>{S.pick=+b.dataset.r;save();location.hash="request"})};
+$("#q").oninput=e=>{f.q=e.target.value;save();draw()};$("#c").onchange=e=>{f.c=e.target.value;save();draw()};$("#a").onchange=e=>{f.a=e.target.checked;save();draw()};draw()}
+function vReq(){const t=today();
+app.innerHTML=`<form class="card" id="fm" novalidate><h2>Borrow request</h2><div class="fg"><div><label for="n">Student name</label><input id="n" autocomplete="name"></div><div><label for="rl">Roll number</label><input id="rl" value="${esc(S.roll)}"></div><div><label for="it">Item</label><select id="it"><option value="">Select an item</option>${S.items.map(i=>`<option value="${i.id}" ${S.pick==i.id?"selected":""} ${i.avail?"":"disabled"}>${esc(i.name)} ${i.avail?`(${i.avail} available)`:"— Out of Stock"}</option>`).join("")}</select></div><div><label for="qt">Quantity (max 2)</label><input id="qt" type="number" min="1" max="2" value="1"></div><div><label for="bd">Borrow date</label><input id="bd" type="date" min="${t}" value="${t}"></div><div><label for="rd">Return date (0–7 days later)</label><input id="rd" type="date" value="${add(t,3)}"></div></div><div id="e" class="err" role="alert"></div><div style="margin-top:12px"><button class="p">Submit request</button></div></form>`;
+$("#fm").onsubmit=e=>{e.preventDefault();const v=i=>$("#"+i).value.trim(),name=v("n"),roll=v("rl").toUpperCase(),id=+v("it"),q=Number(v("qt")),bd=v("bd"),rd=v("rd"),T=today(),it=item(id);
+const er=m=>{$("#e").textContent=m;msg(m,false)};
+if(!name)return er("Student name is required.");
+if(!/^[A-Za-z][A-Za-z .'-]{1,49}$/.test(name))return er("Enter a valid name (letters only, at least 2 characters).");
+if(!roll)return er("Roll number is required.");
+if(!/^[A-Z0-9\/-]{3,20}$/.test(roll))return er("Roll number must be 3–20 letters, digits, - or /.");
+if(!it)return er("Please select an item.");
+if(it.avail<1)return er("This item is Out of Stock.");
+if(!Number.isInteger(q)||q<1)return er("Quantity must be a whole number of at least 1.");
+if(q>2)return er("You can request at most 2 units of one item.");
+if(q>it.avail)return er(`Only ${it.avail} unit(s) available.`);
+if(!bd||!rd)return er("Borrow and return dates are required.");
+if(bd<T)return er("Borrow date cannot be in the past.");
+const d=diff(bd,rd);if(isNaN(d)||d<0||d>7)return er("Return date must be 0 to 7 days after the borrow date.");
+const act=S.reqs.filter(r=>r.roll===roll&&(r.status==="Pending"||r.status==="Approved"));
+if(act.some(r=>r.item===id))return er("You already have an active request for this item.");
+if(act.length>=3)return er("You already have 3 active requests (Pending or Approved).");
+const r={id:"R"+String(S.next++).padStart(3,"0"),name,roll,item:id,qty:q,from:bd,to:rd,status:"Pending",created:T};
+S.reqs.push(r);S.roll=roll;S.pick=0;save();msg(`Request ${r.id} submitted. Status: Pending.`);location.hash="my"}}
+function vMy(){app.innerHTML=`<div class="row"><input id="mr" placeholder="Enter your roll number" value="${esc(S.roll)}"></div><div id="l"></div>`;
+const draw=()=>{const k=S.roll.trim().toUpperCase();if(!k){$("#l").innerHTML=`<p class="mu">Enter your roll number to see your requests.</p>`;return}
+const l=S.reqs.filter(r=>r.roll===k).reverse();
+$("#l").innerHTML=l.length?l.map(r=>reqRow(r,r.status==="Pending"?`<button class="d" data-c="${r.id}">Cancel request</button>`:"")).join(""):`<p class="mu">No requests found for ${esc(k)}.</p>`;
+document.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{const r=S.reqs.find(x=>x.id==b.dataset.c);if(r&&r.status==="Pending"){r.status="Cancelled";save();msg(`Request ${r.id} cancelled.`);draw()}else msg("Only Pending requests can be cancelled.",false)})};
+$("#mr").oninput=e=>{S.roll=e.target.value;save();draw()};draw()}
+function vDesk(){const a=S.reqs.filter(r=>r.status==="Approved"),od=a.filter(late),cnt={};S.reqs.forEach(r=>{if(["Approved","Returned"].includes(r.status))cnt[r.item]=(cnt[r.item]||0)+r.qty});
+const top=Object.keys(cnt).sort((x,y)=>cnt[y]-cnt[x])[0],issued=a.reduce((s,r)=>s+r.qty,0),fines=S.reqs.reduce((s,r)=>s+fine(r),0);
+app.innerHTML=`<div class="st"><div>Units issued<b>${issued}</b></div><div>Pending<b>${S.reqs.filter(r=>r.status==="Pending").length}</b></div><div>Overdue<b>${od.length}</b></div><div>Total fines<b>Rs. ${fines}</b></div><div>Most borrowed<b style="font-size:15px">${top?esc(item(top).name):"—"}</b></div></div>
+<div class="row"><select id="hf"><option value="">All statuses</option>${ST.map(s=>`<option ${S.hf==s?"selected":""}>${s}</option>`).join("")}<option ${S.hf=="Overdue"?"selected":""}>Overdue</option></select><button id="ex">⬇ Export CSV</button><button id="rr" class="d">Reset all data</button></div><div id="l"></div>`;
+const draw=()=>{const l=S.reqs.filter(r=>!S.hf||(S.hf=="Overdue"?late(r)>0:r.status==S.hf)).reverse();
+$("#l").innerHTML=l.length?l.map(r=>reqRow(r,r.status==="Pending"?`<button class="p" data-a="${r.id}">Approve</button><button class="d" data-x="${r.id}">Reject</button>`:r.status==="Approved"?`<button class="p" data-t="${r.id}">Mark returned</button>`:"")).join(""):`<p class="mu">No requests to show.</p>`;
+const g=id=>S.reqs.find(r=>r.id==id);
+document.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>{const r=g(b.dataset.a),it=item(r.item);if(it.avail<r.qty)return msg(`Cannot approve: only ${it.avail} unit(s) of ${it.name} available.`,false);it.avail-=r.qty;r.status="Approved";save();msg(`Request ${r.id} approved.`);view()});
+document.querySelectorAll("[data-x]").forEach(b=>b.onclick=()=>{const r=g(b.dataset.x);r.status="Rejected";save();msg(`Request ${r.id} rejected.`);view()});
+document.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{const r=g(b.dataset.t),it=item(r.item);r.fine=late(r)*10;r.returnedOn=today();r.status="Returned";it.avail=Math.min(it.total,it.avail+r.qty);save();msg(`Request ${r.id} returned.${r.fine?` Fine: Rs. ${r.fine}.`:""}`);view()})};
+$("#hf").onchange=e=>{S.hf=e.target.value;save();draw()};
+$("#ex").onclick=()=>{const rows=[["Request ID","Name","Roll","Item","Qty","Borrow date","Return date","Status","Returned on","Fine (Rs.)"],...S.reqs.map(r=>[r.id,r.name,r.roll,item(r.item).name,r.qty,r.from,r.to,late(r)?"Overdue":r.status,r.returnedOn||"",fine(r)])];
+const csv=rows.map(x=>x.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(",")).join("\n");
+const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download="labkit-requests.csv";document.body.appendChild(a);a.click();a.remove();msg("CSV exported.")};
+$("#rr").onclick=()=>{if($("#rr").dataset.s){S.items=seed.map(x=>({...x}));S.reqs=[];S.next=1;save();msg("All data reset.");view()}else{$("#rr").dataset.s=1;$("#rr").textContent="Click again to confirm";setTimeout(()=>{const b=$("#rr");if(b){delete b.dataset.s;b.textContent="Reset all data"}},3000)}};
+draw()}
+$("#td").onchange=e=>{S.today=e.target.value===real()?"":e.target.value;save();msg(`Today’s date set to ${today()}.`);view()};
+$("#rs").onclick=()=>{S.today="";save();msg("Using the real date.");view()};
+const theme=()=>{if(S.theme)document.documentElement.dataset.theme=S.theme};
+$("#th").onclick=()=>{const d=document.documentElement.dataset.theme?document.documentElement.dataset.theme=="dark":matchMedia("(prefers-color-scheme:dark)").matches;S.theme=d?"light":"dark";theme();save()};
+theme();addEventListener("hashchange",view);view();
+</script>
+</body>
+</html>
